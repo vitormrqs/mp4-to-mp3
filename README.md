@@ -1,6 +1,6 @@
 # Cortador de áudio MP4 → MP3
 
-Um editor simples para tirar o áudio de clipes de vídeo `.mp4`, cortar só o pedaço que interessa e salvar em `.mp3`.
+Eu queria um programa que cortasse meus áudios advindos do NVIDIA CAPTURE. Para isso, temos aqui um editor simples para tirar o áudio de clipes de vídeo `.mp4`, cortar só o pedaço que interessa e salvar em `.mp3`. 
 
 Ele foi feito para clipes gravados com **duas faixas de áudio**: uma com o som do computador e a voz das pessoas na chamada, e outra com o microfone. O editor separa as faixas, mostra cada uma na tela e deixa você escolher o que vai para o MP3.
 
