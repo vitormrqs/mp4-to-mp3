@@ -1,2 +1,91 @@
-# mp4-to-mp3
-Simples extrator de áudio de um mp4 para mp3. Com diversas funcionalidades de corte e avanços.
+# Cortador de áudio MP4 → MP3
+
+Um editor simples para tirar o áudio de clipes de vídeo `.mp4`, cortar só o pedaço que interessa e salvar em `.mp3`.
+
+Ele foi feito para clipes gravados com **duas faixas de áudio**: uma com o som do computador e a voz das pessoas na chamada, e outra com o microfone. O editor separa as faixas, mostra cada uma na tela e deixa você escolher o que vai para o MP3.
+
+![Editor com as duas faixas de áudio, cada uma com o seu corte](docs/screenshot.png)
+
+## O que ele faz
+
+- **Abre clipes MP4** com uma ou mais faixas de áudio. Basta arrastar o arquivo para a janela.
+- **Mostra cada faixa separada**, com a sua própria forma de onda.
+- **Corta cada faixa de forma independente.** Você arrasta as bordas de início e fim, como na linha do tempo de um editor de vídeo. Se marcar **Sincronizar cortes**, o corte de uma faixa vale para todas.
+- **Move as faixas na linha do tempo.** Arraste o bloco ou digite a posição exata em segundos.
+- **Muda o ganho de cada faixa** de 0% a 400%. Também tem um botão para normalizar a mistura em −1 dB, e o editor avisa quando o volume vai distorcer.
+- **Muda a velocidade de cada faixa** de 0,25x a 4x. Nesta versão, o tom muda junto com a velocidade.
+- **Tem fade in e fade out** em milissegundos, para o corte não dar estalo.
+- **Toca a prévia** do trecho, com opção de repetir, e também toca a partir do cursor.
+- **Exporta em MP3** de 128, 192 ou 320 kbps. O arquivo final mistura as faixas ligadas, e cada faixa entra só dentro do seu corte.
+- **Funciona sem internet.** O vídeo nunca sai do seu computador.
+
+## Como usar (Windows)
+
+1. Baixe o executável na página de [Releases](../../releases).
+2. Dê dois cliques em `CortadorAudio.exe`.
+   - O programa não tem assinatura digital. Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações** e depois em **Executar assim mesmo**.
+   - Ele usa o Microsoft Edge WebView2, que já vem no Windows 10 e 11. Se faltar, [instale o WebView2](https://go.microsoft.com/fwlink/p/?LinkId=2124703).
+3. Arraste um `.mp4` para a janela.
+4. Clique numa faixa para escolhê-la. Arraste as bordas verdes para cortar e ajuste o ganho e a velocidade no painel **Faixas e ganho**.
+5. Clique em **Exportar .mp3** e escolha onde salvar.
+
+Você também pode abrir o arquivo `index.html` direto no Chrome ou no Edge. É o mesmo editor, só que dentro do navegador.
+
+### Atalhos
+
+| Tecla | Ação |
+|---|---|
+| `Espaço` | Ouvir ou parar o trecho |
+| `I` / `O` | Marcar o início ou o fim do corte na posição do cursor |
+| `←` / `→` | Mover o cursor 10 ms (com `Shift`, 100 ms) |
+| Roda do mouse | Zoom na forma de onda (com `Shift`, desloca) |
+
+## Como funciona
+
+O editor é uma página HTML com JavaScript puro, sem framework. O executável é um programa pequeno em Go que abre essa página numa janela do Windows.
+
+- As faixas de áudio são separadas com [mp4box.js](https://github.com/gpac/mp4box.js) e decodificadas com a API WebCodecs (`AudioDecoder`) do navegador. Se a WebCodecs não estiver disponível, o editor usa o `decodeAudioData`, que só lê a primeira faixa.
+- A mistura, os cortes, o ganho, a velocidade e os fades são calculados direto nas amostras, em `Float32Array`.
+- O MP3 é gerado no próprio computador com [lamejs](https://github.com/zhuker/lamejs).
+- O executável usa [go-webview2](https://github.com/jchv/go-webview2). Ele serve a página embutida em `127.0.0.1` e abre a janela "Salvar como" do Windows na hora de exportar.
+
+```
+.
+├── main.go                     # janela Windows (WebView2) + servidor local + "Salvar como"
+├── index.html                  # o editor inteiro (HTML, CSS, JS e bibliotecas embutidas)
+├── icon.png                    # ícone do programa
+├── rsrc_windows_amd64.syso     # ícone e manifesto compilados (gerado pelo go-winres)
+├── go.mod / go.sum
+└── docs/screenshot.png
+```
+
+## Compilar
+
+Você precisa do [Go](https://go.dev/dl/) 1.24 ou mais novo. A compilação funciona no Windows, no Linux e no macOS.
+
+```bash
+# no Windows (PowerShell)
+$env:GOOS="windows"; $env:GOARCH="amd64"
+go build -trimpath -ldflags "-H windowsgui -s -w" -o CortadorAudio.exe .
+
+# no Linux ou macOS
+GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-H windowsgui -s -w" -o CortadorAudio.exe .
+```
+
+Para trocar o ícone, gere de novo o `rsrc_windows_amd64.syso`:
+
+```bash
+go run github.com/tc-hib/go-winres@v0.3.3 simply --icon icon.png --manifest gui --arch amd64
+```
+
+## Limitações conhecidas
+
+- A velocidade muda o tom do som, como num toca-discos. Ainda não existe a opção de manter o tom.
+- As faixas precisam ter a mesma taxa de amostragem. As que forem diferentes da primeira são ignoradas.
+- Os codecs aceitos são os que o WebView2 ou o navegador decodificam. AAC, o padrão de quase todo MP4, funciona.
+
+## Créditos e licenças de terceiros
+
+- [mp4box.js](https://github.com/gpac/mp4box.js): BSD-3-Clause
+- [lamejs](https://github.com/zhuker/lamejs): LGPL-3.0
+- [go-webview2](https://github.com/jchv/go-webview2): MIT
