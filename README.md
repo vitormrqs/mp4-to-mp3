@@ -4,8 +4,6 @@ Um editor simples para tirar o áudio de clipes de vídeo `.mp4`, cortar só o p
 
 Ele foi feito para clipes gravados com **duas faixas de áudio**: uma com o som do computador e a voz das pessoas na chamada, e outra com o microfone. O editor separa as faixas, mostra cada uma na tela e deixa você escolher o que vai para o MP3.
 
-![Editor com as duas faixas de áudio, cada uma com o seu corte](docs/screenshot.png)
-
 ## O que ele faz
 
 - **Abre clipes MP4** com uma ou mais faixas de áudio. Basta arrastar o arquivo para a janela.
@@ -19,17 +17,21 @@ Ele foi feito para clipes gravados com **duas faixas de áudio**: uma com o som 
 - **Exporta em MP3** de 128, 192 ou 320 kbps. O arquivo final mistura as faixas ligadas, e cada faixa entra só dentro do seu corte.
 - **Funciona sem internet.** O vídeo nunca sai do seu computador.
 
-## Como usar (Windows)
+## Como usar
 
-1. Baixe o executável na página de [Releases](../../releases).
-2. Dê dois cliques em `CortadorAudio.exe`.
-   - O programa não tem assinatura digital. Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações** e depois em **Executar assim mesmo**.
-   - Ele usa o Microsoft Edge WebView2, que já vem no Windows 10 e 11. Se faltar, [instale o WebView2](https://go.microsoft.com/fwlink/p/?LinkId=2124703).
-3. Arraste um `.mp4` para a janela.
-4. Clique numa faixa para escolhê-la. Arraste as bordas verdes para cortar e ajuste o ganho e a velocidade no painel **Faixas e ganho**.
-5. Clique em **Exportar .mp3** e escolha onde salvar.
+### No navegador (mais simples)
 
-Você também pode abrir o arquivo `index.html` direto no Chrome ou no Edge. É o mesmo editor, só que dentro do navegador.
+1. Abra o arquivo `index.html` no Chrome ou no Edge.
+2. Arraste um `.mp4` para a página.
+3. Clique numa faixa para escolhê-la. Arraste as bordas verdes para cortar e ajuste o ganho e a velocidade no painel **Faixas e ganho**.
+4. Clique em **Exportar .mp3**.
+
+### Como programa do Windows
+
+O repositório não traz o executável: você mesmo o gera a partir do código. Os passos estão em [Compilar](#compilar). Depois, é só dar dois cliques no `CortadorAudio.exe` e usar o editor do mesmo jeito. A diferença é que ele abre em janela própria e, na hora de exportar, mostra a janela "Salvar como" do Windows.
+
+- O programa usa o Microsoft Edge WebView2, que já vem no Windows 10 e 11. Se faltar, [instale o WebView2](https://go.microsoft.com/fwlink/p/?LinkId=2124703).
+- O executável gerado não tem assinatura digital. Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações** e depois em **Executar assim mesmo**.
 
 ### Atalhos
 
