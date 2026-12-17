@@ -21,7 +21,7 @@ Ele foi feito para clipes gravados com **duas faixas de áudio**: uma com o som 
 
 ### No navegador (mais simples)
 
-1. Abra o arquivo `index.html` no Chrome ou no Edge.
+1. Abra o arquivo `editor-navegador.html` no Chrome ou no Edge.
 2. Arraste um `.mp4` para a página.
 3. Clique numa faixa para escolhê-la. Arraste as bordas verdes para cortar e ajuste o ganho e a velocidade no painel **Faixas e ganho**.
 4. Clique em **Exportar .mp3**.
