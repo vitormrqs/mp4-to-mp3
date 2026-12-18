@@ -1,10 +1,8 @@
 # Cortador de áudio MP4 → MP3
 
-Um editor simples para tirar o áudio de clipes de vídeo `.mp4`, cortar só o pedaço que interessa e salvar em `.mp3`.
+Eu queria um programa que cortasse meus áudios advindos do NVIDIA CAPTURE. Para isso, temos aqui um editor simples para tirar o áudio de clipes de vídeo `.mp4`, cortar só o pedaço que interessa e salvar em `.mp3`. 
 
 Ele foi feito para clipes gravados com **duas faixas de áudio**: uma com o som do computador e a voz das pessoas na chamada, e outra com o microfone. O editor separa as faixas, mostra cada uma na tela e deixa você escolher o que vai para o MP3.
-
-![Editor com as duas faixas de áudio, cada uma com o seu corte](docs/screenshot.png)
 
 ## O que ele faz
 
@@ -27,7 +25,7 @@ Ele foi feito para clipes gravados com **duas faixas de áudio**: uma com o som 
 
 ### No navegador (mais simples)
 
-1. Abra o arquivo `index.html` no Chrome ou no Edge.
+1. Abra o arquivo `editor-navegador.html` no Chrome ou no Edge.
 2. Arraste um `.mp4` para a página.
 3. Clique numa faixa para escolhê-la. Arraste as bordas verdes para cortar e ajuste o ganho e a velocidade no painel **Faixas e ganho**.
 4. Clique em **Exportar .mp3**.
@@ -37,7 +35,6 @@ Ele foi feito para clipes gravados com **duas faixas de áudio**: uma com o som 
 O repositório não traz o executável: você mesmo o gera a partir do código. Os passos estão em [Compilar](#compilar). Depois, é só dar dois cliques no `CortadorAudio.exe` e usar o editor do mesmo jeito. A diferença é que ele abre em janela própria e, na hora de exportar, mostra a janela "Salvar como" do Windows.
 
 - O programa usa o Microsoft Edge WebView2, que já vem no Windows 10 e 11. Se faltar, [instale o WebView2](https://go.microsoft.com/fwlink/p/?LinkId=2124703).
-- Na primeira vez, o programa usa as pastas padrão definidas no início de `server.go` (`defaultVideoDir` e `defaultOutDir`). Você troca as duas pelos botões **Trocar pasta** e **Trocar pasta de saída**. A escolha fica salva em `%APPDATA%\CortadorAudio\config.json`.
 - O executável gerado não tem assinatura digital. Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações** e depois em **Executar assim mesmo**.
 
 ### Atalhos
