@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cortador de áudio MP4 para MP3</title>
-<meta name="claude:search" content="Editor de áudio no navegador que abre um vídeo MP4, separa as faixas de áudio e mostra a forma de onda de cada uma, uma abaixo da outra, cada qual como um bloco que se move na linha do tempo, com corte, ganho em porcentagem e velocidade próprios. A pessoa ajusta o volume, arrasta marcadores de início e fim sobre a forma de onda, ouve o trecho e exporta como MP3. Parecido com a linha do tempo de um editor de vídeo, com forma de onda verde sobre fundo escuro.">
+<meta name="claude:search" content="Editor de áudio no navegador que abre um vídeo MP4, separa as faixas de áudio e mostra a forma de onda de cada uma, uma abaixo da outra, com a prévia do vídeo acima e, no programa para Windows, uma lista de pastas de vídeos à esquerda, cada qual como um bloco que se move na linha do tempo, com corte, ganho em porcentagem ou dB e velocidade próprios. A pessoa ajusta o volume, arrasta marcadores de início e fim sobre a forma de onda, ouve o trecho e exporta como MP3. Parecido com a linha do tempo de um editor de vídeo, com forma de onda verde sobre fundo escuro.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -36,8 +36,50 @@ label{font-size:14px;color:var(--mute);display:block}
 .fname{font-weight:600;overflow-wrap:anywhere}
 .small{font-size:13px;color:var(--mute)}
 .stage{background:var(--panel);border-radius:16px;padding:10px;color:#e9f3ee}
+#vidBox{display:flex;justify-content:center;background:#000;border-radius:8px;overflow:hidden;position:relative}
+#vidBox:fullscreen{border-radius:0;align-items:center}
+#vidBox:fullscreen #vid{height:100%!important;max-height:100%}
+.vfull{position:absolute;right:8px;top:8px;min-height:36px;padding:0 10px;background:rgba(11,11,16,.7);border-color:#2b303a;color:#e9f3ee;font-size:18px}
+.vgrip{height:16px;margin:2px 0 6px;display:grid;place-items:center;cursor:ns-resize;touch-action:none;border-radius:6px}
+.vgrip[hidden]{display:none}
+.vgrip span{width:56px;height:4px;border-radius:2px;background:#4b5560}
+.vgrip:hover span,.vgrip:focus-visible span{background:#00a862}
+#vidBox[hidden]{display:none}
+#vid{display:block;max-width:100%;height:clamp(160px,30vh,360px);background:#000}
+#vidMsg:empty{display:none}
+#vidMsg{color:#9fb1a8;margin-bottom:8px}
+.layout{padding-top:0}
+body.app .layout{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;align-items:start;max-width:1560px}
+@media(max-width:900px){body.app .layout{grid-template-columns:minmax(0,1fr)}}
+body.app header .wrap{max-width:1560px}
+aside{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;border:1px solid var(--line);border-radius:14px;padding:14px}
+.sidehead{display:flex;justify-content:space-between;align-items:center}
+.sidehead h2{margin:0}
+.sidehead button{min-height:36px;padding:0 10px}
+.dirline{overflow-wrap:anywhere;font-size:13px;color:var(--mute);margin:4px 0 8px}
+button.wide{width:100%;margin-bottom:10px}
+#tree,#tree ul{list-style:none;margin:0;padding:0}
+#tree ul{padding-left:14px;border-left:1px solid var(--line);margin-left:8px}
+.node{display:block;width:100%;text-align:left;border:0;background:none;border-radius:8px;padding:6px 8px;min-height:40px;font-size:14px}
+.node:hover{background:var(--mist)}
+.node span{display:block;overflow-wrap:anywhere}
+.node small{display:block;color:var(--mute);font-size:12px}
+.node.dir span::before{content:'▸ ';color:var(--acc)}
+.node.dir[aria-expanded=true] span::before{content:'▾ '}
+.node.cur{background:var(--acc);color:var(--accInk)}
+.node.cur small{color:inherit}
+.outbox{border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:12px}
+.outbox .dirline{color:var(--ink);font-size:14px}
+.warn{color:var(--warn)}
+#reveal{margin-top:6px}
+.cv{position:relative;overflow:hidden;border-radius:8px}
+.cv+.cv{margin-top:8px}
+.ph,.oh{position:absolute;top:0;left:0;bottom:0;width:0;pointer-events:none;will-change:transform}
+.ph{top:22px;border-left:1.5px solid #fff;margin-left:-.75px}
+.ph::before{content:'';position:absolute;top:0;left:-7px;border:6px solid transparent;border-top:8px solid #fff;border-bottom:0}
+.oh{border-left:1px solid #fff}
 #wave{display:block;width:100%;height:clamp(240px,44vh,420px);touch-action:none;cursor:crosshair;border-radius:8px}
-#over{display:block;width:100%;height:44px;margin-top:8px;touch-action:none;cursor:pointer;border-radius:6px}
+#over{display:block;width:100%;height:44px;touch-action:none;cursor:pointer;border-radius:6px}
 .transport{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
 .transport button{background:#1a1d24;border-color:#2b303a;color:#e9f3ee}
 .transport button.pri{background:var(--acc);border-color:var(--acc)}
@@ -52,6 +94,11 @@ label{font-size:14px;color:var(--mute);display:block}
 .track{cursor:pointer;border-radius:10px;padding:10px;border:1px solid transparent;margin-bottom:6px}
 .track.cur{border-color:var(--acc);background:var(--mist)}
 .gainrow{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:10px;align-items:center}
+.gainrow3{display:grid;grid-template-columns:minmax(0,1fr) 104px 96px;gap:8px;align-items:center}
+@media(max-width:420px){.gainrow3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.gainrow3 input[type=range]{grid-column:1/-1}}
+.unit{position:relative;display:block;margin:0}
+.unit input{padding-right:34px}
+.unit span{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--mute);font-size:14px;pointer-events:none}
 .cut{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
 .track .head{display:flex;align-items:center;gap:10px;justify-content:space-between}
 .track .head label{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:16px;font-weight:500;min-height:44px}
@@ -80,12 +127,19 @@ kbd{font:12px/1 ui-monospace,monospace;border:1px solid var(--line);border-radiu
   <button id="install" hidden>Instalar como app</button>
 </div></header>
 
-<main class="wrap">
+<div class="wrap layout">
+<aside id="side" hidden>
+  <div class="sidehead"><h2>Vídeos</h2><button id="refresh" title="Atualizar lista" aria-label="Atualizar lista">↻</button></div>
+  <div class="small dirline"><span id="vidDir"></span></div>
+  <button id="pickVid" class="wide">Trocar pasta</button>
+  <ul id="tree" role="tree"></ul>
+</aside>
+<main>
   <label id="drop" class="drop" for="file">
     <div>
       <svg viewBox="0 0 72 72" aria-hidden="true"><rect x="4" y="14" width="64" height="44" rx="10" fill="none" stroke="#00a862" stroke-width="4"/><path d="M14 36h4M22 28v16M30 22v28M38 30v12M46 24v24M54 32v8" stroke="#00a862" stroke-width="4" stroke-linecap="round"/></svg>
       <strong>Arraste um vídeo .mp4 aqui</strong>
-      <span class="small">ou clique para escolher o arquivo</span>
+      <span class="small" id="dropHint">ou clique para escolher o arquivo</span>
       <div id="loadMsg" class="small" style="margin-top:10px"></div>
     </div>
     <input id="file" type="file" accept="video/mp4,.mp4,.m4a,.mov,audio/*,video/*" hidden>
@@ -98,12 +152,16 @@ kbd{font:12px/1 ui-monospace,monospace;border:1px solid var(--line);border-radiu
     </div>
 
     <div class="stage">
-      <canvas id="wave" aria-label="Forma de onda. Arraste as bordas verdes para mudar início e fim."></canvas>
-      <canvas id="over" aria-label="Visão geral do arquivo inteiro"></canvas>
+      <div id="vidBox" hidden><video id="vid" muted playsinline preload="auto" title="Clique duas vezes para tela cheia"></video><button id="vidFull" class="vfull" title="Tela cheia" aria-label="Tela cheia">⛶</button></div>
+      <div id="vidGrip" class="vgrip" hidden tabindex="0" role="separator" aria-orientation="horizontal" aria-label="Arraste para mudar o tamanho do vídeo" title="Arraste para mudar o tamanho do vídeo"><span></span></div>
+      <div id="vidMsg" class="small"></div>
+      <div class="cv"><canvas id="wave" aria-label="Forma de onda. Arraste as bordas verdes para mudar início e fim."></canvas><i id="phead" class="ph"></i></div>
+      <div class="cv"><canvas id="over" aria-label="Visão geral do arquivo inteiro"></canvas><i id="ohead" class="oh"></i></div>
       <div class="transport">
         <button id="play" class="pri" title="Espaço">▶ Ouvir trecho</button>
         <button id="playFrom">▶ Ouvir a partir do cursor</button>
         <label><input id="loop" type="checkbox"> Repetir</label>
+        <label><input id="showVid" type="checkbox" checked> Vídeo</label>
         <label title="O corte que você fizer numa faixa vale para todas"><input id="link" type="checkbox"> Sincronizar cortes</label>
         <button id="zoomSel">Zoom no trecho</button>
         <button id="zoomAll">Ver tudo</button>
@@ -124,6 +182,7 @@ kbd{font:12px/1 ui-monospace,monospace;border:1px solid var(--line);border-radiu
           <div><label for="fout">Fade out (ms)</label><input id="fout" type="number" step="5" min="0" value="10"></div>
           <div style="align-self:end"><button id="selAll" style="width:100%">Faixa inteira</button></div>
         </div>
+        <div class="actions"><button id="delSel" title="Delete">Excluir trecho e juntar</button><button id="undo" disabled title="Ctrl+Z">Desfazer</button></div>
       </div>
 
       <div class="card">
@@ -141,14 +200,17 @@ kbd{font:12px/1 ui-monospace,monospace;border:1px solid var(--line);border-radiu
           <div><label for="name">Nome do arquivo</label><input id="name" type="text"></div>
           <div><label for="kbps">Qualidade</label><select id="kbps"><option value="128">128 kbps</option><option value="192" selected>192 kbps</option><option value="320">320 kbps</option></select></div>
         </div>
-        <div class="actions"><button id="export" class="pri" style="flex:1">Exportar .mp3</button></div>
+        <div id="outBox" class="outbox" hidden><span class="small">Pasta de saída</span><div class="dirline"><span id="outDir"></span></div><div class="small warn" id="outWarn"></div><button id="pickOut">Trocar pasta de saída</button></div>
+        <div class="actions"><button id="export" class="pri" style="flex:1">Exportar .mp3</button><button id="saveAs" hidden>Salvar como…</button></div>
         <div id="status" role="status"></div>
+        <button id="reveal" hidden>Mostrar na pasta</button>
       </div>
     </div>
 
-    <p class="keys">Cada faixa é um bloco com o seu próprio corte: clique numa faixa para escolhê-la, arraste as bordas verdes para cortar e arraste o meio do corte para mover a faixa na linha do tempo. Com "Sincronizar cortes" ligado, o corte de uma faixa vale para todas. O MP3 sai com a mistura das faixas ligadas, cada uma só dentro do seu corte. <kbd>Espaço</kbd> ouvir/parar · <kbd>I</kbd> início no cursor · <kbd>O</kbd> fim no cursor · <kbd>←</kbd> <kbd>→</kbd> mover cursor 10 ms (com <kbd>Shift</kbd>, 100 ms) · roda do mouse dá zoom, <kbd>Shift</kbd> + roda desloca · clique na régua ou fora do corte posiciona o cursor, arraste fora do corte para criar um novo corte.</p>
+    <p class="keys">Cada faixa é um bloco com o seu próprio corte: clique numa faixa para escolhê-la e arraste em qualquer lugar dela para fazer uma nova seleção, ou as bordas verdes para ajustar. Para mover a faixa na linha do tempo, arraste a barra no topo do bloco (ou segure <kbd>Alt</kbd> e arraste). A barrinha embaixo do vídeo muda o tamanho dele; clique duas vezes no vídeo para tela cheia. Com "Sincronizar cortes" ligado, o corte de uma faixa vale para todas. O MP3 sai com a mistura das faixas ligadas, cada uma só dentro do seu corte. <kbd>Espaço</kbd> ouvir/parar · <kbd>Delete</kbd> exclui o trecho selecionado e junta as pontas · <kbd>Ctrl</kbd>+<kbd>Z</kbd> desfaz · <kbd>I</kbd> início no cursor · <kbd>O</kbd> fim no cursor · <kbd>←</kbd> <kbd>→</kbd> mover cursor 10 ms (com <kbd>Shift</kbd>, 100 ms) · roda do mouse dá zoom, <kbd>Shift</kbd> + roda desloca · um clique simples posiciona o cursor.</p>
   </section>
 </main>
+</div>
 
 <script>/*! mp4box 19-03-2022 */
 
@@ -471,6 +533,10 @@ const S = {
   ctx: null, src: null, playing: null
 };
 let downloads = null;
+// Windows app mode: the page is served by the local program, which gives folder access
+const APP = location.hostname === '127.0.0.1' && !!location.port;
+const TOKEN = new URLSearchParams(location.search).get('t') || '';
+const api = (path, q = {}) => path + '?' + new URLSearchParams({ ...q, t: TOKEN });
 
 // ---------- helpers ----------
 const fmt = (t, d = 3) => t.toFixed(d).replace('.', ',');
@@ -538,7 +604,7 @@ async function decodeWithMp4box(buf) {
     let off = 0;
     for (const p of parts) { for (let c = 0; c < nch; c++) chans[c].set(p.ch[Math.min(c, p.ch.length - 1)], off); off += p.ch[0].length; }
     const generic = !t.name || /handler|^sound|^audio$/i.test(t.name);
-    out.push({ name: generic ? 'Faixa ' + n : 'Faixa ' + n + ' · ' + t.name, chans, rate: parts[0].rate, on: n === 1 });
+    out.push({ name: generic ? 'Faixa ' + n : 'Faixa ' + n + ' · ' + t.name, chans, rate: parts[0].rate, on: true });
   }
   return out;
 }
@@ -550,18 +616,24 @@ async function decodeFallback(buf) {
   return [{ name: 'Faixa 1 (só a primeira faixa pôde ser lida)', chans, rate: ab.sampleRate, on: true }];
 }
 
-async function openFile(f) {
+function openFile(f) {
   if (!f) return;
+  return openSource({ name: f.name, read: () => f.arrayBuffer(), video: URL.createObjectURL(f), blob: true });
+}
+async function openSource(src) {
+  const f = { name: src.name };
   $('loadMsg').textContent = 'Lendo ' + f.name + '…';
+  if (!$('editor').hidden) status('Lendo ' + f.name + '…');
   stop();
   try {
-    const buf = await f.arrayBuffer();
+    const buf = await src.read();
     let tracks;
     try { tracks = await decodeWithMp4box(buf); }
     catch (e) { console.warn('mp4box/WebCodecs falhou, usando decodificador do navegador:', e); tracks = await decodeFallback(buf); }
     const rate = tracks[0].rate;
     tracks = tracks.filter(t => t.rate === rate);
-    S.file = f; S.tracks = tracks; S.rate = rate; S.sel = 0;
+    S.file = f; S.tracks = tracks; S.rate = rate; S.sel = 0; undoStack.length = 0; $('undo').disabled = true;
+    loadVideo(src.video, src.blob);
     S.len = Math.max(...tracks.map(t => t.chans[0].length)) / rate;
     S.baseLen = S.len;
     for (const t of tracks) { t.src = t.chans; t.dur = t.src[0].length / rate; t.offset = 0; t.speed = 1; t.gain = 100; t.start = 0; t.end = Math.min(S.len, 3); }
@@ -575,7 +647,8 @@ async function openFile(f) {
     status('');
   } catch (e) {
     console.error(e);
-    $('loadMsg').textContent = 'Não consegui ler o áudio deste arquivo (' + (e.message || e) + '). Tente no Chrome ou no Edge.';
+    const msg = 'Não consegui ler o áudio deste arquivo (' + (e.message || e) + ').' + (APP ? '' : ' Tente no Chrome ou no Edge.');
+    $('loadMsg').textContent = msg; if (!$('editor').hidden) status(msg, true);
   }
 }
 
@@ -669,14 +742,14 @@ let peakQueued = false;
 function updatePeak() {
   if (!S.mix || peakQueued) return;
   peakQueued = true;
-  requestAnimationFrame(() => {
+  setTimeout(() => {
     peakQueued = false;
     const p = selPeak(), db = p > 0 ? gToDb(p) : -Infinity;
     $('peak').textContent = isFinite(db) ? (db > 0 ? '+' : '') + fmt(db, 1) + ' dB' + (p > 1 ? ' · vai distorcer' : '') : 'silêncio';
     $('peak').className = p > 1 ? 'clip' : '';
     $('meter').className = 'meter' + (p > 1 ? ' clip' : '');
     $('meter').firstChild.style.width = clamp((db + 48) / 48 * 100, 0, 100) + '%';
-  });
+  }, 150);
 }
 
 // ---------- tracks UI ----------
@@ -685,8 +758,9 @@ function renderTracks() {
   S.tracks.forEach((t, i) => {
     const d = document.createElement('div'); d.className = 'track'; d.id = 'tr' + i;
     d.innerHTML = '<div class="head"><label><input type="checkbox" id="on' + i + '"><span></span></label><span class="cut" id="cut' + i + '"></span></div>' +
-      '<div class="gainrow"><input type="range" id="g' + i + '" min="0" max="400" step="1" aria-label="Ganho em %">' +
-      '<input type="number" id="gp' + i + '" min="0" max="400" step="5" aria-label="Ganho em %"></div>' +
+      '<div class="gainrow3"><input type="range" id="g' + i + '" min="-30" max="40" step="0.5" aria-label="Ganho em dB">' +
+      '<label class="unit"><input type="number" id="gp' + i + '" min="0" step="5" aria-label="Ganho em %"><span>%</span></label>' +
+      '<label class="unit"><input type="number" id="gd' + i + '" step="0.5" aria-label="Ganho em dB"><span>dB</span></label></div>' +
       '<div class="db" id="dbv' + i + '"></div>' +
       '<div class="gainrow"><input type="range" id="sp' + i + '" min="0.25" max="4" step="0.05" aria-label="Velocidade">' +
       '<input type="number" id="spn' + i + '" min="0.25" max="4" step="0.05" aria-label="Velocidade"></div>' +
@@ -699,8 +773,11 @@ function renderTracks() {
     d.addEventListener('pointerdown', () => selectTrack(i));
     d.addEventListener('focusin', () => selectTrack(i));
     cb.onchange = () => { t.on = cb.checked; showGain(i); remix(); syncFields(); restartIfPlaying(); };
-    r.oninput = () => { setGain(i, +r.value); };
-    np.onchange = () => { setGain(i, clamp(+np.value || 0, 0, 400)); restartIfPlaying(); };
+    const nd = $('gd' + i);
+    // slider and dB box work in dB; the % box in percent; no upper limit when typing
+    r.oninput = () => { setGain(i, +r.value <= -30 ? 0 : 100 * dbToG(+r.value)); };
+    np.onchange = () => { setGain(i, Math.max(0, +np.value || 0)); restartIfPlaying(); };
+    nd.onchange = () => { const v = nd.value.trim(); setGain(i, v === '' || /inf/i.test(v) ? 0 : 100 * dbToG(+v || 0)); restartIfPlaying(); };
     r.onchange = restartIfPlaying;
     const sp = $('sp' + i), spn = $('spn' + i), off = $('off' + i);
     sp.oninput = () => { spn.value = (+sp.value).toFixed(2); showSpeed(i, +sp.value); };
@@ -711,18 +788,22 @@ function renderTracks() {
   });
   if (S.tracks.length > 1) {
     const p = document.createElement('p'); p.className = 'small'; p.style.margin = '6px 0 0';
-    p.textContent = 'Só a faixa 1 vem ligada. Ligue outra para misturar no MP3.';
+    p.textContent = 'Desmarque uma faixa para deixá-la fora do MP3.';
     box.appendChild(p);
   }
   markCur();
 }
+const fmtPct = v => (v >= 1000 ? Math.round(v).toLocaleString('pt-BR') : String(Math.round(v * 10) / 10).replace('.', ',')) + '%';
 function setGain(i, v) { S.tracks[i].gain = v; showGain(i); remix(); }
 function showGain(i) {
   const t = S.tracks[i];
-  $('g' + i).value = t.gain; $('g' + i).disabled = !t.on;
-  if (document.activeElement !== $('gp' + i)) $('gp' + i).value = t.gain;
-  $('gp' + i).disabled = !t.on;
-  $('dbv' + i).textContent = !t.on ? 'desligada' : t.gain === 0 ? 'Ganho 0% (mudo)' : 'Ganho ' + t.gain + '% · ' + (t.gain > 100 ? '+' : '') + fmt(gToDb(t.gain / 100), 1) + ' dB';
+  const db = t.gain > 0 ? gToDb(t.gain / 100) : -Infinity;
+  if (document.activeElement !== $('g' + i)) $('g' + i).value = clamp(db, -30, 40);
+  $('g' + i).disabled = !t.on;
+  if (document.activeElement !== $('gp' + i)) $('gp' + i).value = Math.round(t.gain * 10) / 10;
+  if (document.activeElement !== $('gd' + i)) $('gd' + i).value = isFinite(db) ? Math.round(db * 10) / 10 : '';
+  $('gp' + i).disabled = $('gd' + i).disabled = !t.on;
+  $('dbv' + i).textContent = !t.on ? 'desligada' : t.gain === 0 ? 'Ganho 0% (mudo)' : 'Ganho ' + fmtPct(t.gain) + ' · ' + (db > 0 ? '+' : '') + fmt(db, 1) + ' dB' + (db > 40 ? ' (acima do controle; digite para mudar)' : '');
 }
 function showSpeed(i, v) {
   const t = S.tracks[i];
@@ -775,6 +856,48 @@ $('start').onchange = () => setSel(+$('start').value || 0, cur().end);
 $('end').onchange = () => setSel(cur().start, +$('end').value || 0);
 $('len').onchange = () => setSel(cur().start, cur().start + Math.max(0.01, +$('len').value || 0));
 $('selAll').onclick = () => setSel(clipA(cur()), clipB(cur()));
+
+// ---------- delete the selected piece and join the ends (with undo) ----------
+const undoStack = [];
+function cutOut(t) {
+  const r = S.rate, len = t.src[0].length;
+  const a = clamp(Math.round((t.start - t.offset) * t.speed * r), 0, len), b = clamp(Math.round((t.end - t.offset) * t.speed * r), 0, len);
+  if (b - a < 1 || (a === 0 && b === len)) return false;
+  undoStack.push({ t, src: t.src, dur: t.dur, start: t.start, end: t.end });
+  const X = Math.min(Math.round(0.005 * r), a, len - b); // 5 ms fade at the join so it doesn't click
+  t.src = t.src.map(ch => {
+    const o = new Float32Array(len - (b - a));
+    o.set(ch.subarray(0, a), 0); o.set(ch.subarray(b), a);
+    for (let i = 0; i < X; i++) { const k = i / X; o[a - 1 - i] *= k; o[a + i] *= k; }
+    return o;
+  });
+  t.dur = t.src[0].length / r;
+  return true;
+}
+function deleteSel() {
+  if (!S.mix) return;
+  const list = $('link').checked ? S.tracks : [cur()];
+  stop();
+  const n0 = undoStack.length, cut = list.map(t => [t, t.end - t.start]).filter(([t]) => cutOut(t));
+  if (!cut.length) { status('Selecione um trecho menor que a faixa inteira para excluir.', true); return; }
+  undoStack.push({ group: undoStack.length - n0 });
+  if (undoStack.length > 60) undoStack.splice(0, undoStack.length - 60);
+  layout(false);
+  // the joined track becomes the selection again, so you can keep cutting
+  for (const [t] of cut) { t.start = clipA(t); t.end = clipB(t); }
+  remix(); syncFields(); S.tracks.forEach((t, i) => showSpeed(i, t.speed));
+  $('undo').disabled = false;
+  status('Trecho de ' + fmt(cut[0][1], 2) + ' s excluído' + (cut.length > 1 ? ' em ' + cut.length + ' faixas' : '') + '. A faixa agora está inteira selecionada. Ctrl+Z desfaz.');
+}
+function undo() {
+  const g = undoStack.pop(); if (!g) return;
+  stop();
+  for (let i = 0; i < g.group; i++) { const u = undoStack.pop(); if (!u) break; Object.assign(u.t, { src: u.src, dur: u.dur, start: u.start, end: u.end }); }
+  layout(); S.tracks.forEach((t, i) => showSpeed(i, t.speed)); $('undo').disabled = !undoStack.length;
+  status('Exclusão desfeita.');
+}
+$('delSel').onclick = deleteSel;
+$('undo').onclick = undo;
 $('link').onchange = () => { if ($('link').checked) setSel(cur().start, cur().end); else syncFields(); };
 
 // ---------- drawing ----------
@@ -784,6 +907,9 @@ const tx = t => (t - S.v0) / (S.v1 - S.v0) * wave.clientWidth;
 const xt = x => S.v0 + x / wave.clientWidth * (S.v1 - S.v0);
 const laneH = () => (wave.clientHeight - TOP) / Math.max(1, S.tracks.length);
 const laneAt = y => clamp(Math.floor((y - TOP) / laneH()), 0, S.tracks.length - 1);
+const BAR = 20; // height of the bar on top of each clip that moves it
+// true when (x, y) is on the moving bar of track k
+const onBar = (k, x, y) => { const tr = S.tracks[k], y0 = TOP + k * laneH(); return y >= y0 + 2 && y <= y0 + 4 + BAR && x >= tx(clipA(tr)) - 2 && x <= tx(clipB(tr)) + 2; };
 
 function fit(c) {
   const r = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
@@ -836,6 +962,7 @@ function draw() {
     const ca = tx(clipA(tr)), cb = tx(clipB(tr));
     g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(ca, y0 + 3, cb - ca, lh - 5);
     g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = 1; g.strokeRect(ca + .5, y0 + 3.5, Math.max(1, cb - ca - 1), lh - 6);
+    g.fillStyle = isCur ? 'rgba(255,255,255,.2)' : 'rgba(255,255,255,.12)'; g.fillRect(ca + 1, y0 + 4, Math.max(0, cb - ca - 2), BAR);
     const sx = tx(tr.start), ex = tx(tr.end);
     g.fillStyle = tr.on ? 'rgba(0,168,98,.16)' : 'rgba(255,255,255,.05)'; g.fillRect(sx, y0 + 1, ex - sx, lh - 1);
     g.strokeStyle = 'rgba(229,72,77,.4)'; g.setLineDash([4, 4]);
@@ -860,16 +987,24 @@ function draw() {
       g.fillStyle = '#0b0b10'; g.fillRect(x - 2, mid - gh / 4, 1.5, gh / 2); g.fillRect(x + 1, mid - gh / 4, 1.5, gh / 2);
     }
     // label
-    const label = (isCur ? '▸ ' : '') + tr.name + ' · ' + (tr.on ? tr.gain + '%' + (tr.speed !== 1 ? ' · ' + fmt(tr.speed, 2) + 'x' : '') : 'desligada');
+    const label = (isCur ? '▸ ' : '') + tr.name + ' · ' + (tr.on ? fmtPct(tr.gain) + (tr.speed !== 1 ? ' · ' + fmt(tr.speed, 2) + 'x' : '') : 'desligada');
     g.font = '600 13px Inter, sans-serif'; g.textBaseline = 'top';
     const lw = g.measureText(label).width;
-    g.fillStyle = 'rgba(11,11,16,.8)'; g.fillRect(6, y0 + 6, lw + 12, 20);
-    g.fillStyle = tr.on ? col : '#9fb1a8'; g.fillText(label, 12, y0 + 9);
+    const lx = Math.max(6, ca + 6);
+    g.fillStyle = tr.on ? col : '#9fb1a8'; g.fillText(label, lx, y0 + 7);
+    // grip dots at the right of the label: "drag here to move"
+    g.fillStyle = 'rgba(255,255,255,.55)';
+    for (let d = 0; d < 3; d++) for (let r = 0; r < 2; r++) g.fillRect(lx + lw + 10 + d * 4, y0 + 8 + r * 6, 2, 2);
   });
-  // playhead
-  const hx = tx(S.head);
-  g.fillStyle = '#ffffff'; g.fillRect(hx - .75, TOP, 1.5, h - TOP);
-  g.beginPath(); g.moveTo(hx - 6, TOP); g.lineTo(hx + 6, TOP); g.lineTo(hx, TOP + 8); g.fill();
+  placeHead();
+}
+// the cursor is a DOM element moved with a transform: no canvas redraw while playing
+function placeHead() {
+  if (!S.len) return;
+  const x = tx(S.head), w = wave.clientWidth;
+  $('phead').style.transform = 'translateX(' + x + 'px)';
+  $('phead').style.visibility = x < -2 || x > w + 2 ? 'hidden' : 'visible';
+  $('ohead').style.transform = 'translateX(' + (S.head / S.len * over.clientWidth) + 'px)';
 }
 
 function drawOver() {
@@ -886,7 +1021,7 @@ function drawOver() {
   const a = S.v0 / S.len * w, b = S.v1 / S.len * w;
   g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(0, 0, a, h); g.fillRect(b, 0, w - b, h);
   g.strokeStyle = '#e9f3ee'; g.lineWidth = 1.5; g.strokeRect(a + .75, .75, Math.max(2, b - a - 1.5), h - 1.5);
-  g.fillStyle = '#ffffff'; g.fillRect(S.head / S.len * w - .5, 0, 1, h);
+  placeHead();
 }
 
 function resize() { draw(); drawOver(); }
@@ -910,7 +1045,7 @@ wave.addEventListener('wheel', e => {
 
 // ---------- pointer on waveform ----------
 let drag = null;
-function setHead(x) { S.head = clamp(xt(x), 0, S.len); draw(); drawOver(); clock(); }
+function setHead(x) { S.head = clamp(xt(x), 0, S.len); placeHead(); clock(); seekVideo(S.head); }
 wave.addEventListener('pointerdown', e => {
   if (!S.mix) return;
   wave.setPointerCapture(e.pointerId);
@@ -918,25 +1053,25 @@ wave.addEventListener('pointerdown', e => {
   if (e.offsetY < TOP) { drag = { mode: 'head' }; setHead(x); return; }
   const k = laneAt(e.offsetY); selectTrack(k);
   const tr = S.tracks[k], t = xt(x), sx = tx(tr.start), ex = tx(tr.end), tol = e.pointerType === 'touch' ? 18 : 9;
-  if (Math.abs(x - sx) <= tol && Math.abs(x - sx) <= Math.abs(x - ex)) drag = { mode: 'start' };
+  if (onBar(k, x, e.offsetY) || e.altKey) drag = { mode: 'clip', t0: t, off: tr.offset, x0: x, moved: false };
+  else if (Math.abs(x - sx) <= tol && Math.abs(x - sx) <= Math.abs(x - ex)) drag = { mode: 'start' };
   else if (Math.abs(x - ex) <= tol) drag = { mode: 'end' };
-  else if (t > tr.start && t < tr.end) drag = { mode: 'clip', t0: t, off: tr.offset, x0: x, moved: false };
-  else drag = { mode: 'new', t0: t, x0: x, moved: false };
+  else drag = { mode: 'new', t0: t, x0: x, moved: false }; // inside or outside the green part: new selection
 });
 wave.addEventListener('pointermove', e => {
   const x = e.offsetX;
   if (!drag) {
     if (!S.mix) return;
     if (e.offsetY < TOP) { wave.style.cursor = 'pointer'; return; }
-    const tr = S.tracks[laneAt(e.offsetY)], t = xt(x);
+    const k = laneAt(e.offsetY), tr = S.tracks[k];
     const near = Math.min(Math.abs(x - tx(tr.start)), Math.abs(x - tx(tr.end))) <= 9;
-    wave.style.cursor = near ? 'ew-resize' : (t > tr.start && t < tr.end) ? 'move' : 'crosshair';
+    wave.style.cursor = onBar(k, x, e.offsetY) || e.altKey ? 'move' : near ? 'ew-resize' : 'crosshair';
     return;
   }
   const t = clamp(xt(x), 0, S.len), tr = cur();
   if (drag.mode === 'head') setHead(x);
-  else if (drag.mode === 'start') setSel(Math.min(t, tr.end - 0.01), tr.end);
-  else if (drag.mode === 'end') setSel(tr.start, Math.max(t, tr.start + 0.01));
+  else if (drag.mode === 'start') { setSel(Math.min(t, tr.end - 0.01), tr.end); seekVideo(cur().start); }
+  else if (drag.mode === 'end') { setSel(tr.start, Math.max(t, tr.start + 0.01)); seekVideo(cur().end); }
   else if (Math.abs(x - drag.x0) > 3 || drag.moved) {
     drag.moved = true;
     if (drag.mode === 'clip') {
@@ -961,9 +1096,49 @@ over.addEventListener('pointerdown', e => { if (!S.mix) return; odrag = true; ov
 over.addEventListener('pointermove', e => { if (odrag) overMove(e); });
 over.addEventListener('pointerup', () => { odrag = false; });
 
+// ---------- video preview (muted, follows the timeline cursor) ----------
+const vid = $('vid');
+let vidUrl = null;
+function loadVideo(url, isBlob) {
+  if (vidUrl) URL.revokeObjectURL(vidUrl);
+  vidUrl = isBlob ? url : null;
+  vid.src = url; vid.muted = true;
+  $('vidBox').hidden = $('vidGrip').hidden = !$('showVid').checked;
+  vid.onerror = () => { $('vidBox').hidden = $('vidGrip').hidden = true; $('vidMsg').textContent = 'Não foi possível mostrar o vídeo deste arquivo; o áudio continua funcionando.'; };
+  $('vidMsg').textContent = '';
+}
+let seekQ = null;
+function seekVideo(t) {
+  if (!vid.src || $('vidBox').hidden || S.playing) return;
+  // coalesce seeks while dragging
+  if (seekQ !== null) { seekQ = t; return; }
+  seekQ = t;
+  const go = () => { const x = seekQ; vid.currentTime = clamp(x, 0, vid.duration || x); vid.addEventListener('seeked', () => { if (seekQ !== x) go(); else seekQ = null; }, { once: true }); };
+  go();
+}
+{
+  // drag the bar under the video to make it bigger or smaller; size is remembered
+  const grip = $('vidGrip'); let g0 = null;
+  try { const h = +localStorage.getItem('cortador.vidH'); if (h > 0) vid.style.height = h + 'px'; } catch (e) {}
+  grip.addEventListener('pointerdown', e => { g0 = { y: e.clientY, h: vid.getBoundingClientRect().height }; grip.setPointerCapture(e.pointerId); });
+  grip.addEventListener('pointermove', e => { if (!g0) return; vid.style.height = clamp(g0.h + e.clientY - g0.y, 100, innerHeight * 0.85) + 'px'; });
+  grip.addEventListener('pointerup', () => { g0 = null; try { localStorage.setItem('cortador.vidH', parseInt(vid.style.height)); } catch (e) {} });
+  grip.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    e.preventDefault(); e.stopPropagation();
+    vid.style.height = clamp(vid.getBoundingClientRect().height + (e.key === 'ArrowDown' ? 40 : -40), 100, innerHeight * 0.85) + 'px';
+    try { localStorage.setItem('cortador.vidH', parseInt(vid.style.height)); } catch (e) {}
+  });
+  const full = () => { const r = $('vidBox').requestFullscreen ? $('vidBox').requestFullscreen() : null; if (r) r.catch(() => {}); };
+  vid.addEventListener('dblclick', full);
+  $('vidFull').onclick = full;
+}
+$('showVid').onchange = () => { $('vidBox').hidden = $('vidGrip').hidden = !$('showVid').checked || !vid.src; if (!$('vidBox').hidden) seekVideo(S.head); };
+
 // ---------- playback ----------
 function stop() {
   if (S.src) { S.src.onended = null; try { S.src.stop(); } catch (e) {} S.src = null; }
+  if (S.playing) { vid.pause(); }
   S.playing = null; $('play').textContent = '▶ Ouvir trecho'; $('playFrom').textContent = '▶ Ouvir a partir do cursor';
 }
 function play(a, b, kind) {
@@ -977,9 +1152,10 @@ function play(a, b, kind) {
   const src = S.ctx.createBufferSource(); src.buffer = ab;
   src.loop = kind === 'sel' && $('loop').checked;
   src.connect(S.ctx.destination);
-  src.onended = () => { if (S.src === src) { stop(); draw(); drawOver(); } };
+  src.onended = () => { if (S.src === src) { stop(); placeHead(); } };
   src.start();
-  S.src = src; S.playing = { a, b, kind, t0: S.ctx.currentTime };
+  if (vid.src && !$('vidBox').hidden) { seekQ = null; vid.currentTime = a; vid.play().catch(() => {}); }
+  S.src = src; S.playing = { a, b, kind, t0: S.ctx.currentTime, lap: 0, fix: 0 };
   (kind === 'sel' ? $('play') : $('playFrom')).textContent = '■ Parar';
   requestAnimationFrame(tick);
 }
@@ -987,9 +1163,16 @@ function tick() {
   if (!S.playing) return;
   const p = S.playing, len = p.b - p.a;
   let e = S.ctx.currentTime - p.t0;
+  const lap = S.src && S.src.loop ? Math.floor(e / len) : 0;
   if (S.src && S.src.loop) e %= len;
   S.head = Math.min(p.b, p.a + e);
-  draw(); drawOver(); clock();
+  if (vid.src && !$('vidBox').hidden && !vid.seeking) {
+    // let the video play on its own; only jump back on a loop, or fix a big drift now and then
+    const now = performance.now();
+    if (lap !== p.lap) { p.lap = lap; vid.currentTime = p.a; p.fix = now; }
+    else if (now - p.fix > 2000 && Math.abs(vid.currentTime - S.head) > 0.4) { vid.currentTime = S.head; p.fix = now; }
+  }
+  placeHead(); clock();
   requestAnimationFrame(tick);
 }
 function clock() { $('clock').textContent = fmt(S.head) + ' s'; }
@@ -1005,11 +1188,13 @@ document.addEventListener('keydown', e => {
   if (tag === 'INPUT' && e.target.type !== 'range' && e.target.type !== 'checkbox' || tag === 'SELECT') return;
   const tr = cur();
   if (e.code === 'Space') { e.preventDefault(); $('play').click(); }
+  else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSel(); }
+  else if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); undo(); }
   else if (e.key === 'i' || e.key === 'I') { setSel(Math.min(S.head, tr.end - 0.01), tr.end); restartIfPlaying(); }
   else if (e.key === 'o' || e.key === 'O') { setSel(tr.start, Math.max(S.head, tr.start + 0.01)); restartIfPlaying(); }
   else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && tag !== 'INPUT') {
     e.preventDefault(); const d = (e.shiftKey ? 0.1 : 0.01) * (e.key === 'ArrowLeft' ? -1 : 1);
-    S.head = clamp(S.head + d, 0, S.len); draw(); drawOver(); clock();
+    S.head = clamp(S.head + d, 0, S.len); placeHead(); clock(); seekVideo(S.head);
   }
 });
 
@@ -1017,7 +1202,7 @@ document.addEventListener('keydown', e => {
 $('norm').onclick = () => {
   const p = selPeak(); if (!p) return;
   const k = dbToG(-1) / p;
-  S.tracks.forEach((t, i) => { if (t.on) { t.gain = clamp(Math.round(t.gain * k), 0, 400); showGain(i); } });
+  S.tracks.forEach((t, i) => { if (t.on) { t.gain = Math.max(0, Math.round(t.gain * k * 10) / 10); showGain(i); } });
   remix(); restartIfPlaying();
 };
 $('reset').onclick = () => { S.tracks.forEach((t, i) => { t.gain = 100; showGain(i); }); remix(); restartIfPlaying(); };
@@ -1037,6 +1222,7 @@ async function encodeMp3(data, kbps) {
   const f = enc.flush(); if (f.length) out.push(new Uint8Array(f));
   return new Blob(out, { type: 'audio/mpeg' });
 }
+let askSave = false, lastSaved = '';
 $('export').onclick = async () => {
   if (!S.mix) return;
   if (!window.lamejs) { status('O codificador de MP3 não carregou. Verifique a conexão e recarregue a página.', true); return; }
@@ -1048,11 +1234,11 @@ $('export').onclick = async () => {
     let name = ($('name').value.trim() || 'audio').replace(/[\\/:*?"<>|]+/g, '_');
     if (!/\.mp3$/i.test(name)) name += '.mp3';
     const kb = Math.max(1, Math.round(blob.size / 1024)) + ' KB';
-    if (location.hostname === '127.0.0.1' && location.port) {
-      // Windows app: native "Salvar como" dialog
-      const r = await fetch('/save?name=' + encodeURIComponent(name), { method: 'POST', body: blob });
+    if (APP) {
+      // Windows app: straight into the default folder, or "Salvar como" when asked
+      const r = await fetch(api('/api/save', { name, ask: askSave ? 1 : 0 }), { method: 'POST', body: blob });
       const j = await r.json();
-      if (j.ok) status('Pronto: salvo em ' + j.path + ' (' + kb + ').');
+      if (j.ok) { status('Pronto: salvo em ' + j.path + ' (' + kb + ').'); lastSaved = j.path; $('reveal').hidden = false; }
       else status(j.cancelled ? 'Exportação cancelada.' : 'Não foi possível salvar (' + j.error + ').', !j.cancelled);
     } else if (downloads) {
       try { await downloads.save({ filename: name, data: blob }); status('Pronto: ' + name + ' (' + kb + ') foi salvo.'); }
@@ -1064,8 +1250,9 @@ $('export').onclick = async () => {
       status('Pronto: ' + name + ' (' + kb + ').');
     }
   } catch (e) { console.error(e); status('Erro ao exportar: ' + (e.message || e), true); }
-  btn.disabled = false;
+  btn.disabled = false; askSave = false;
 };
+$('saveAs').onclick = () => { askSave = true; $('export').click(); };
 
 // ---------- file input / drop ----------
 $('file').onchange = e => { openFile(e.target.files[0]); e.target.value = ''; };
@@ -1074,6 +1261,71 @@ const dz = $('drop');
 ['dragenter', 'dragover'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('over'); }));
 ['dragleave', 'drop'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('over'); }));
 document.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) openFile(f); });
+
+// ---------- Windows app: video tree on the left and default output folder ----------
+let cfg = {}, curPath = '';
+const fmtDate = ms => new Date(ms).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+const fmtSize = b => b >= 1 << 30 ? fmt(b / (1 << 30), 1) + ' GB' : b >= 1 << 20 ? fmt(b / (1 << 20), 0) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+async function getJSON(url, opt) { const r = await fetch(url, opt); if (!r.ok) throw new Error(await r.text()); return r.json(); }
+function showCfg() {
+  $('vidDir').textContent = cfg.videoDir || 'nenhuma pasta escolhida';
+  $('outDir').textContent = cfg.outDir || 'nenhuma pasta escolhida';
+  $('outWarn').textContent = cfg.outDir && !cfg.outDirExists ? 'Essa pasta não existe; ela será criada ao salvar.' : '';
+}
+async function loadTree() {
+  const root = $('tree'); root.textContent = '';
+  if (!cfg.videoDir) return;
+  if (!cfg.videoDirExists) { const li = document.createElement('li'); li.className = 'small'; li.textContent = 'Essa pasta não foi encontrada. Clique em "Trocar pasta".'; root.appendChild(li); return; }
+  await fillDir(root, cfg.videoDir, true);
+}
+async function fillDir(ul, dir, top) {
+  ul.textContent = '';
+  let j;
+  try { j = await getJSON(api('/api/list', { dir })); }
+  catch (e) { const li = document.createElement('li'); li.className = 'small'; li.textContent = 'Não consegui abrir esta pasta.'; ul.appendChild(li); return; }
+  if (!j.entries.length) { const li = document.createElement('li'); li.className = 'small'; li.textContent = top ? 'Nenhum vídeo nesta pasta.' : 'vazia'; ul.appendChild(li); }
+  for (const e of j.entries) {
+    const li = document.createElement('li'), b = document.createElement('button');
+    b.type = 'button'; li.appendChild(b);
+    if (e.dir) {
+      b.className = 'node dir'; b.setAttribute('aria-expanded', 'false');
+      const n = document.createElement('span'); n.textContent = e.name; b.appendChild(n);
+      const sub = document.createElement('ul'); sub.hidden = true; li.appendChild(sub);
+      b.onclick = async () => {
+        const open = b.getAttribute('aria-expanded') === 'true';
+        b.setAttribute('aria-expanded', String(!open)); sub.hidden = open;
+        if (!open && !sub.childElementCount) await fillDir(sub, e.path);
+      };
+    } else {
+      b.className = 'node file' + (e.path === curPath ? ' cur' : ''); b.dataset.path = e.path;
+      const n = document.createElement('span'); n.textContent = e.name;
+      const m = document.createElement('small'); m.textContent = fmtDate(e.mtime) + ' · ' + fmtSize(e.size);
+      b.append(n, m);
+      b.onclick = () => openPath(e.path, e.name);
+    }
+    ul.appendChild(li);
+  }
+}
+function openPath(path, name) {
+  curPath = path;
+  document.querySelectorAll('#tree .file').forEach(b => b.classList.toggle('cur', b.dataset.path === path));
+  const url = api('/api/file', { path });
+  return openSource({ name, video: url, read: async () => { const r = await fetch(url); if (!r.ok) throw new Error('arquivo não encontrado'); return r.arrayBuffer(); } });
+}
+async function pick(kind) {
+  try { const j = await getJSON(api('/api/pick', { kind }), { method: 'POST' }); if (j.cancelled) return; cfg = j; showCfg(); if (kind === 'video') loadTree(); }
+  catch (e) { status('Não foi possível trocar a pasta (' + e.message + ').', true); }
+}
+if (APP) {
+  document.body.classList.add('app');
+  $('side').hidden = false; $('outBox').hidden = false; $('saveAs').hidden = false;
+  $('dropHint').textContent = 'Escolha um vídeo na lista à esquerda, ou arraste um .mp4 para cá';
+  $('pickVid').onclick = () => pick('video');
+  $('pickOut').onclick = () => pick('out');
+  $('refresh').onclick = loadTree;
+  $('reveal').onclick = () => { if (lastSaved) fetch(api('/api/reveal', { path: lastSaved }), { method: 'POST' }); };
+  getJSON(api('/api/config')).then(j => { cfg = j; showCfg(); loadTree(); }).catch(e => { $('vidDir').textContent = 'Erro: ' + e.message; });
+}
 
 // ---------- platform capabilities ----------
 if (window.claude && claude.use) {
